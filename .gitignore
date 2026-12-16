@@ -1,0 +1,20 @@
+# Rust build artifacts
+/target
+
+# Solver output artifacts
+*.ou
+*.dxf
+*.geo
+*.pel
+*.otl
+res
+SCRATCH
+JET.3do
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

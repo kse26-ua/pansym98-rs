@@ -1,0 +1,15 @@
+[package]
+name = "pansym98"
+version = "0.1.0"
+edition = "2021"
+authors = ["Andrii Tatarenkov <andrii.tatarenkov.26@kse.org.ua>"]
+description = "Clean, standalone Rust reimplementation of the Pansym98 3D aerodynamic panel-vortex solver."
+repository = "https://github.com/kse26-ua/pansym98-rs"
+keywords = ["aerodynamics", "panel-method", "cfd", "vortex-lattice", "pansym"]
+categories = ["science", "simulation", "command-line-utilities"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
