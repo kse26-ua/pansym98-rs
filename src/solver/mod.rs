@@ -20,7 +20,8 @@ use crate::influence::offbody::OffBodyEvaluator;
 use crate::influence::{assemble_aic, AicSystem};
 use crate::linalg::{invert_full_pivot, solve_linear_system, Matrix, SingularMatrixError};
 use crate::model::{
-    AircraftMesh, FlightRegime, JetStreamtubeMesh, PansymInput, RegimeSolution, Vec3, ViscousMode,
+    AircraftMesh, FlightRegime, InviscidPassSnapshot, JetStreamtubeMesh, PansymInput,
+    RegimeSolution, Vec3, ViscousIterRecord, ViscousMode,
 };
 use crate::output::evaluate_regime_aerodynamics;
 use crate::output::probes::evaluate_probe_points;
@@ -475,6 +476,22 @@ pub fn solve_all_regimes_with_options(
             && input.config.viscous_iters != 0
             && regime.reynolds_millions.abs() > 1.0e-4
         {
+            // Snapshot initial inviscid pass so full `.ou` export reproduces both the initial
+            // inviscid pass and the subsequent `WQZKIJ ZAHOD NOMER 1..viS` viscous sequence.
+            let inviscid_snap = Box::new(InviscidPassSnapshot {
+                solver_iters: sol.solver_iters,
+                solver_residual: sol.solver_residual,
+                body_coeffs: sol.body_coeffs,
+                wind_coeffs: sol.wind_coeffs,
+                cx_ind: sol.cx_ind,
+                cy_ind: sol.cy_ind,
+                lambda_eff: sol.lambda_eff,
+                cx_total_prof: sol.cx_total_prof,
+                panel_flows: sol.panel_flows.clone(),
+                strip_aero: sol.strip_aero.clone(),
+            });
+            let mut viscous_history = Vec::new();
+
             // Native `0x402713..0x402734`: `abs(viS) == 1` defaults to 6 viscous passes.
             let abs_vis = input.config.viscous_iters.unsigned_abs() as usize;
             let max_visc_iters = if abs_vis == 1 { 6 } else { abs_vis.min(12) };
@@ -560,10 +577,22 @@ pub fn solve_all_regimes_with_options(
                 sol.cx_sky = visc.cx_sky;
                 sol.pel_wake_text = saved_pel;
 
+                viscous_history.push(ViscousIterRecord {
+                    iter: v_iter + 1,
+                    solver_iters: iters,
+                    solver_residual: res,
+                    body_coeffs: sol.body_coeffs,
+                    wind_coeffs: sol.wind_coeffs,
+                    cx_friction: sol.cx_friction,
+                    cx_sky: sol.cx_sky,
+                });
+
                 if options.viscous_mode == ViscousMode::SmoothIntegral && max_delta < 1.0e-4 {
                     break;
                 }
             }
+            sol.inviscid_pass = Some(inviscid_snap);
+            sol.viscous_history = viscous_history;
         }
 
         // Optional off-body velocity probes (`plV > 0`, 0x4267a4) and

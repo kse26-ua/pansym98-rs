@@ -693,6 +693,9 @@ fn commit_wing_element(
             strip_area: 0.0,
             chord: 0.0,
             te_mid: Vec3::default(),
+            le_mid: Vec3::default(),
+            nbl_ref_pt: Vec3::default(),
+            local_moment_origin: Vec3::default(),
             span_width: 0.0,
             is_mirrored: false,
             fin: w.fin,
@@ -765,6 +768,9 @@ fn emit_wing_cap_strip(
         strip_area: 0.0,
         chord: 0.0,
         te_mid: Vec3::default(),
+        le_mid: Vec3::default(),
+        nbl_ref_pt: Vec3::default(),
+        local_moment_origin: Vec3::default(),
         span_width: 0.0,
         is_mirrored: false,
         fin: w.fin,
@@ -1018,6 +1024,9 @@ fn commit_fuselage_element(
             strip_area: 0.0,
             chord: 0.0,
             te_mid: Vec3::default(),
+            le_mid: Vec3::default(),
+            nbl_ref_pt: Vec3::default(),
+            local_moment_origin: Vec3::default(),
             span_width: 0.0,
             is_mirrored: false,
             fin: f.fin,
@@ -1259,11 +1268,16 @@ fn update_strip_summaries(panels: &[Panel], strips: &mut [Strip]) {
         let slice = &panels[st.panel_start..st.panel_start + st.panel_count];
         if st.kind == StripKind::NonLifting {
             let first = &slice[0];
+            let last = &slice[slice.len() - 1];
             let dx = (first.corners[2].x - first.corners[0].x).abs();
             // Native IBLOCK AREA for KGSS=3 fuselage bays reports the axial bay length dx
             st.strip_area = dx;
             st.chord = dx.max(EPS_GEOM);
             st.te_mid = first.centroid;
+            st.le_mid = first.centroid;
+            // Native 0x423ddc (`KGSS != 1`): NBL Table 2 (XB, YB, ZB) reports the closing panel midpoint
+            st.nbl_ref_pt = last.centroid;
+            st.local_moment_origin = first.centroid;
             st.span_width = (first.corners[1].z - first.corners[0].z).abs();
         } else {
             let nc = if st.kind == StripKind::LiftingClosed {
@@ -1282,6 +1296,11 @@ fn update_strip_summaries(panels: &[Panel], strips: &mut [Strip]) {
             st.chord = chord;
             st.strip_area = strip_area;
             st.te_mid = te_mid;
+            st.le_mid = le_mid;
+            // Native 0x423c20 (`KGSS == 1`): NBL Table 2 (XB, YB, ZB) is the TE midpoint;
+            // local strip moments are accumulated around the strip LE midpoint.
+            st.nbl_ref_pt = te_mid;
+            st.local_moment_origin = le_mid;
             st.span_width = span_vec.norm();
         }
     }

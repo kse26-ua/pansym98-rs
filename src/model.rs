@@ -430,8 +430,15 @@ pub struct Strip {
     pub strip_area: f64,
     /// Local chord length of this strip.
     pub chord: f64,
-    /// Trailing-edge midpoint `(XB, YB, ZB)` for strip reporting and wake seeding.
+    /// Trailing-edge midpoint `(XB, YB, ZB)` for lifting-strip reporting and wake seeding.
     pub te_mid: Vec3,
+    /// Leading-edge midpoint of this strip (local moment origin for lifting strips).
+    pub le_mid: Vec3,
+    /// Reference point `(XB, YB, ZB)` reported in `NBL` Table 2 (`te_mid` for `KGSS=1`,
+    /// closing-panel centroid for `KGSS=3`).
+    pub nbl_ref_pt: Vec3,
+    /// Local reference origin for `NBL` Table 2 moments `(MX, MY, MZ)`.
+    pub local_moment_origin: Vec3,
     /// Spanwise width `dz` (or arc width `sqrt(dy^2 + dz^2)`) of this strip.
     pub span_width: f64,
     /// `true` if created by Z=0 symmetry mirroring (`suM == 0`).
@@ -584,7 +591,7 @@ pub struct PanelFlow {
     pub strength: f64,
 }
 
-/// Per-strip aerodynamic summary (`NBL` and Trefftz-plane rows in `.ou`).
+/// Per-strip aerodynamic summary (`NBL` Table 1 & Table 2 and Trefftz-plane rows in `.ou`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StripAero {
     pub strip_id: usize,
@@ -592,18 +599,56 @@ pub struct StripAero {
     pub area: f64,
     pub chord: f64,
     pub te_mid: Vec3,
+    /// Strip report point `(XB, YB, ZB)` printed in `NBL` Table 2.
+    pub ref_pt: Vec3,
+    /// Integrated strip force/q vector `(X, Y, Z)` printed in `NBL` Table 1 (`m^2`).
+    pub force_xyz: Vec3,
+    /// Strip moment contribution about global CG `(MX, MY, MZ)` printed in `NBL` Table 1.
+    pub moment_cg: Vec3,
+    /// Local strip moment `(MX, MY, MZ)` about strip reference origin printed in `NBL` Table 2.
+    pub moment_local: Vec3,
+    /// Resultant strip force/q norm `CN = sqrt(X^2 + Y^2 + Z^2)` printed in `NBL` Table 2.
+    pub nbl_cn: f64,
     pub cx: f64,
     pub cy: f64,
     pub cz: f64,
     pub mx: f64,
     pub my: f64,
     pub mz: f64,
+    /// Dimensionless strip resultant force coefficient `sqrt(cx^2 + cy^2 + cz^2)`.
     pub cn: f64,
     /// Strip bound circulation `GVOR` used in Trefftz-plane induced drag.
     pub gvor: f64,
     /// Trefftz-plane induced drag contribution `X` and lift contribution `Y`.
     pub ind_x: f64,
     pub ind_y: f64,
+}
+
+/// Snapshot of the initial inviscid pass before viscous boundary-layer iterations (`viS > 0`).
+#[derive(Debug, Clone)]
+pub struct InviscidPassSnapshot {
+    pub solver_iters: usize,
+    pub solver_residual: f64,
+    pub body_coeffs: [f64; 6],
+    pub wind_coeffs: [f64; 6],
+    pub cx_ind: f64,
+    pub cy_ind: f64,
+    pub lambda_eff: f64,
+    pub cx_total_prof: f64,
+    pub panel_flows: Vec<PanelFlow>,
+    pub strip_aero: Vec<StripAero>,
+}
+
+/// One viscous coupling iteration summary (`WQZKIJ ZAHOD NOMER k` in `.ou`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ViscousIterRecord {
+    pub iter: usize,
+    pub solver_iters: usize,
+    pub solver_residual: f64,
+    pub body_coeffs: [f64; 6],
+    pub wind_coeffs: [f64; 6],
+    pub cx_friction: f64,
+    pub cx_sky: f64,
 }
 
 /// Complete aerodynamic results for one flight regime.
@@ -630,6 +675,10 @@ pub struct RegimeSolution {
     pub strip_aero: Vec<StripAero>,
     pub solver_iters: usize,
     pub solver_residual: f64,
+    /// Initial inviscid pass snapshot (populated when viscous coupling runs with `viS != 0`).
+    pub inviscid_pass: Option<Box<InviscidPassSnapshot>>,
+    /// Per-iteration viscous convergence history (`WQZKIJ ZAHOD NOMER 1..viS`).
+    pub viscous_history: Vec<ViscousIterRecord>,
     /// Off-body velocity probe results (`plV > 0`, `0x4267a4`).
     pub probe_results: Vec<ProbeResult>,
     /// Streamline band trace results (`lnT > 0`, `0x42558c`).

@@ -122,6 +122,10 @@ pub fn evaluate_regime_aerodynamics(
         let mut s_mx = 0.0;
         let mut s_my = 0.0;
         let mut s_mz = 0.0;
+        let mut loc_mx = 0.0;
+        let mut loc_my = 0.0;
+        let mut loc_mz = 0.0;
+        let loc_ref = st.local_moment_origin;
 
         for (p, pf) in mesh.panels[st.panel_start..st.panel_start + st.panel_count]
             .iter()
@@ -138,16 +142,21 @@ pub fn evaluate_regime_aerodynamics(
             s_fy += fy;
             s_fz += fz;
 
-            // Moments about CG (native 0x423520..0x423614):
-            //   acc_c4 += (z - Zc)*fy - (y - Yc)*fz   (MX = -acc_c4 / (S*Bk) * Bk/Lk)
-            //   acc_cc += (x - Xc)*fz - (z - Zc)*fx   (MY = +acc_cc / (S*Bk) * Bk/Lk)
-            //   acc_d4 += (y - Yc)*fx - (x - Xc)*fy   (MZ = +acc_d4 / (S*Bk))
+            // Moments about global CG (native 0x423520..0x423614)
             let dx = p.centroid.x - cg.x;
             let dy = p.centroid.y - cg.y;
             let dz = p.centroid.z - cg.z;
             s_mx += dz * fy - dy * fz;
             s_my += dx * fz - dz * fx;
             s_mz += dy * fx - dx * fy;
+
+            // Local moments about strip reference point (native 0x4234ee..0x423598)
+            let ldx = p.centroid.x - loc_ref.x;
+            let ldy = p.centroid.y - loc_ref.y;
+            let ldz = p.centroid.z - loc_ref.z;
+            loc_mx += ldz * fy - ldy * fz;
+            loc_my += ldx * fz - ldz * fx;
+            loc_mz += ldy * fx - ldx * fy;
         }
 
         tot_fx += s_fx;
@@ -166,6 +175,11 @@ pub fn evaluate_regime_aerodynamics(
         let st_cy = s_fy / a_strip;
         let st_cz = s_fz / a_strip;
         let st_cn = (st_cx * st_cx + st_cy * st_cy + st_cz * st_cz).sqrt();
+        let force_xyz = Vec3::new(s_fx, s_fy, s_fz);
+        let nbl_cn = force_xyz.norm();
+        let b_over_l = b_ref / l_ref;
+        let moment_cg = Vec3::new(-s_mx * b_over_l, s_my * b_over_l, s_mz);
+        let moment_local = Vec3::new(-loc_mx * b_over_l, loc_my * b_over_l, loc_mz);
 
         strip_aero.push(StripAero {
             strip_id: st.id,
@@ -173,6 +187,11 @@ pub fn evaluate_regime_aerodynamics(
             area: st.strip_area,
             chord: st.chord,
             te_mid: st.te_mid,
+            ref_pt: st.nbl_ref_pt,
+            force_xyz,
+            moment_cg,
+            moment_local,
+            nbl_cn,
             cx: st_cx,
             cy: st_cy,
             cz: st_cz,
@@ -246,6 +265,8 @@ pub fn evaluate_regime_aerodynamics(
         strip_aero,
         solver_iters,
         solver_residual,
+        inviscid_pass: None,
+        viscous_history: Vec::new(),
         probe_results: Vec::new(),
         streamline_results: Vec::new(),
         pel_wake_text: None,
