@@ -1,7 +1,8 @@
 [package]
 name = "pansym98"
-version = "0.1.0"
-edition = "2021"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.95"
 authors = ["Andrii Tatarenkov <andrii.tatarenkov.26@kse.org.ua>"]
 description = "Clean, standalone Rust reimplementation of the Pansym98 3D aerodynamic panel-vortex solver."
 repository = "https://github.com/kse26-ua/pansym98-rs"

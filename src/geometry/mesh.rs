@@ -163,8 +163,8 @@ pub fn build_aircraft_mesh(input: &PansymInput) -> AircraftMesh {
                 false
             };
             // Write the intersected 3D root curve back into wing raw_strips[0] and sec_le[0]
-            if intersected {
-                if let StagedElement::Wing {
+            if intersected
+                && let StagedElement::Wing {
                     nc,
                     raw_strips,
                     sec_le,
@@ -184,7 +184,6 @@ pub fn build_aircraft_mesh(input: &PansymInput) -> AircraftMesh {
                     }
                     *has_fuselage_junction = true;
                 }
-            }
         }
     }
 
@@ -228,9 +227,9 @@ pub fn build_aircraft_mesh(input: &PansymInput) -> AircraftMesh {
             }
             _ => None,
         };
-        if let Some(mut secs) = target_pair {
-            if apply_wing_wing_junction(&host_quads, &mut secs) {
-                if let StagedElement::Wing {
+        if let Some(mut secs) = target_pair
+            && apply_wing_wing_junction(&host_quads, &mut secs)
+                && let StagedElement::Wing {
                     nc,
                     raw_strips,
                     sec_le,
@@ -248,8 +247,6 @@ pub fn build_aircraft_mesh(input: &PansymInput) -> AircraftMesh {
                         sec_le[0] = secs[0].upper[0];
                     }
                 }
-            }
-        }
     }
 
     // Commit staged elements in original input order
@@ -945,14 +942,13 @@ fn stage_fuselage_element(f: &FuselageElement) -> (Vec<Vec<Vec3>>, Vec<FuselageR
     }
 
     // Optional circumferential equal-arc-length resampling (UI != 0 && NL >= 2, native 0x434cc3)
-    if let Some((ui, nl)) = f.circ_resample {
-        if ui != 0 && nl >= 2 {
+    if let Some((ui, nl)) = f.circ_resample
+        && ui != 0 && nl >= 2 {
             secs = secs
                 .into_iter()
                 .map(|ring| resample_polyline_arc_length(&ring, nl))
                 .collect();
         }
-    }
 
     // Optional element scaling & rigid transform
     if let Some(sc) = f.scale {
@@ -1221,9 +1217,9 @@ fn compute_planform_ref_dims(
 
     // Native `0x43f58f`: if a half-model wing root was clipped by a fuselage (`z_min > 0`),
     // include the carry-through planform area projected to `Z = 0`.
-    if symmetry > 0 && z_min > EPS_GEOM {
-        if let Some(st0) = elem_strips.first() {
-            if let Some(ref ct) = st0.carry_through_quads {
+    if symmetry > 0 && z_min > EPS_GEOM
+        && let Some(st0) = elem_strips.first()
+            && let Some(ref ct) = st0.carry_through_quads {
                 let half = if st0.kind == StripKind::LiftingClosed {
                     ct.len() / 2
                 } else {
@@ -1240,8 +1236,6 @@ fn compute_planform_ref_dims(
                 }
                 z_min = 0.0;
             }
-        }
-    }
 
     if planform_area > EPS_GEOM {
         // Native `0x43f58f:410-419`: `summary_total` (`Sk`) stores `total_norm * 0.5`

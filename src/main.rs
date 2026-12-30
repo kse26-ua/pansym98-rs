@@ -191,12 +191,11 @@ fn main() {
     } else {
         dxf_path
     };
-    if let Some(dxf_p) = auto_dxf {
-        if let Err(e) = write_dxf_file(&dxf_p, &run.mesh, dxf_wake) {
+    if let Some(dxf_p) = auto_dxf
+        && let Err(e) = write_dxf_file(&dxf_p, &run.mesh, dxf_wake) {
             eprintln!("error writing DXF '{}': {e}", dxf_p.display());
             process::exit(1);
         }
-    }
 
     if !quiet {
         println!(

@@ -296,8 +296,8 @@ pub fn assemble_aic(
                 // 6. Wing-body carry-through virtual strip (native 0x407ff1..0x4087ec):
                 //    adds bound vorticity (no source unknowns) and carry-through wake
                 //    closures for fuselage-coupled root strips (`ICO > 0`).
-                if let Some(ref ct_quads) = strip.carry_through_quads {
-                    if ct_quads.len() == 2 * m {
+                if let Some(ref ct_quads) = strip.carry_through_quads
+                    && ct_quads.len() == 2 * m {
                         let ct_stretched: Vec<StretchedQuad> = ct_quads
                             .iter()
                             .map(|c| StretchedQuad::from_corners(c, inv_beta))
@@ -380,7 +380,6 @@ pub fn assemble_aic(
                             }
                         }
                     }
-                }
             }
             StripKind::LiftingThin => {
                 // Thin lifting surface strip (IME = 2, M panels, vorticity unknowns only)
@@ -454,8 +453,8 @@ pub fn assemble_aic(
                 }
 
                 // Carry-through virtual strip for fuselage-coupled thin wings (0x407ff1)
-                if let Some(ref ct_quads) = strip.carry_through_quads {
-                    if ct_quads.len() == m {
+                if let Some(ref ct_quads) = strip.carry_through_quads
+                    && ct_quads.len() == m {
                         let ct_stretched: Vec<StretchedQuad> = ct_quads
                             .iter()
                             .map(|c| StretchedQuad::from_corners(c, inv_beta))
@@ -522,15 +521,14 @@ pub fn assemble_aic(
                             }
                         }
                     }
-                }
             }
         }
     }
 
     // Stage 3 (native 0x40884b..0x4089b5): project (Vx, Vy, Vz) onto collocation normals
     let mut normal_aic = Matrix::zeros(n, n);
-    for row in 0..n {
-        let nrm = mesh.panels[row].normal;
+    for (row, panel) in mesh.panels.iter().enumerate().take(n) {
+        let nrm = panel.normal;
         let off = row * n;
         for col in 0..n {
             normal_aic.data[off + col] = vx.data[off + col] * nrm.x

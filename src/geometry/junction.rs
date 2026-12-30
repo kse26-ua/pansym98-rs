@@ -450,11 +450,10 @@ fn intersect_segment_with_quads(quads: &[[Vec3; 4]], p0: Vec3, p1: Vec3) -> (Vec
     let mut best_t: Option<f64> = None;
     for q in quads {
         for (a, b, c) in [(q[0], q[1], q[3]), (q[0], q[3], q[2])] {
-            if let Some(t) = ray_triangle_t(p0, dir, a, b, c) {
-                if (0.0..=1.0).contains(&t) {
+            if let Some(t) = ray_triangle_t(p0, dir, a, b, c)
+                && (0.0..=1.0).contains(&t) {
                     best_t = Some(best_t.map_or(t, |cur: f64| cur.max(t)));
                 }
-            }
         }
     }
     match best_t {

@@ -65,9 +65,7 @@ pub fn init_jet_freestream(jets: &mut [JetStreamtubeMesh], fs: &Freestream, mach
             jp.lambda = lambda_0;
             jp.mu = mu_0;
         }
-        for d in &mut jet.disk_strengths {
-            *d = 0.5 * (v_j - v_ext);
-        }
+        jet.disk_strengths.fill(0.5 * (v_j - v_ext));
         panel_row_carry_build(jet);
     }
 }

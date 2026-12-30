@@ -177,8 +177,8 @@ impl<'a> OffBodyEvaluator<'a> {
                     }
 
                     // Carry-through virtual strip contribution (`0x407ff1`)
-                    if let Some(ref ct_quads) = self.ct_stretched[s_idx] {
-                        if ct_quads.len() == 2 * m {
+                    if let Some(ref ct_quads) = self.ct_stretched[s_idx]
+                        && ct_quads.len() == 2 * m {
                             let mut ct_len = vec![0.0_f64; m];
                             let mut ct_pair = vec![0.0_f64; m];
                             for pass in 0..2 {
@@ -234,7 +234,6 @@ impl<'a> OffBodyEvaluator<'a> {
                                 }
                             }
                         }
-                    }
                 }
                 StripKind::LiftingThin => {
                     let m = k_cnt;

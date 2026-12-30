@@ -196,16 +196,14 @@ pub fn parse_ou_file(path: &Path) -> Vec<OracleRegime> {
                     }
                 } else if l.contains("CX_TREN=") {
                     // Capture first non-zero or final viscous drag inside this block
-                    if let Some(v) = extract_after(l, "CX_TREN=") {
-                        if cx_friction.is_none() || v != 0.0 {
+                    if let Some(v) = extract_after(l, "CX_TREN=")
+                        && (cx_friction.is_none() || v != 0.0) {
                             cx_friction = Some(v);
                         }
-                    }
-                    if let Some(v) = extract_after(l, "CX_SK-Y=") {
-                        if cx_sky.is_none() || v != 0.0 {
+                    if let Some(v) = extract_after(l, "CX_SK-Y=")
+                        && (cx_sky.is_none() || v != 0.0) {
                             cx_sky = Some(v);
                         }
-                    }
                 } else if l.contains("CXIND=") && cx_ind.is_none() {
                     cx_ind = extract_after(l, "CXIND=");
                     cy_ind = extract_after(l, "CYIND=");

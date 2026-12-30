@@ -78,12 +78,11 @@ where
                 WakeFilamentKind::Rigid | WakeFilamentKind::CarryOutboard => continue,
                 WakeFilamentKind::MergedSync => {
                     // Sync merged filament from its matched source (`0x444ae2`)
-                    if let Some(src_idx) = mesh.wake_filaments[f_idx].sync_source_idx {
-                        if src_idx < n_fils {
+                    if let Some(src_idx) = mesh.wake_filaments[f_idx].sync_source_idx
+                        && src_idx < n_fils {
                             let src_pts = mesh.wake_filaments[src_idx].points.clone();
                             mesh.wake_filaments[f_idx].points = src_pts;
                         }
-                    }
                     continue;
                 }
                 _ => {}

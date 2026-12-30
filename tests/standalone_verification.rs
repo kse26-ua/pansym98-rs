@@ -74,12 +74,11 @@ fn make_naca0008_deck(
         "ANGPEL".into(),
         " 0.    2.25    0.0    0.".into(),
     ];
-    if pr_h != 0 {
-        if let Some(row) = prh_row {
+    if pr_h != 0
+        && let Some(row) = prh_row {
             lines.push("PRH".into());
             lines.push(fmt_f7(&row));
         }
-    }
     lines.push("KRIGHTS".into());
     lines.push(fmt_i3(&krights));
     lines.push("Mach   Alf    Beta   Hekr   W1     W2     V8     Reinol".into());

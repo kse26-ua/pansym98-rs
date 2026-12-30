@@ -117,8 +117,8 @@ pub fn build_wake_network(
         // 3. Wing-body carry-through wake filaments (native 0x429dbd..0x42a964):
         //    the fuselage-skin TE corner deduplicates against the wing root's TE
         //    filament so their opposite-sign contributions cancel identically.
-        if let Some(ref ct_quads) = strip.carry_through_quads {
-            if let Some(ct_te) = ct_quads.last() {
+        if let Some(ref ct_quads) = strip.carry_through_quads
+            && let Some(ct_te) = ct_quads.last() {
                 let left_kind = if strip.is_mirrored {
                     WakeFilamentKind::CarryOutboard
                 } else {
@@ -153,7 +153,6 @@ pub fn build_wake_network(
                 );
                 ct_links[s_idx] = Some((ct_left, ct_right));
             }
-        }
     }
 
     (wake_panels, filaments, links, ct_links)

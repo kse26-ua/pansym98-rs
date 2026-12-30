@@ -252,8 +252,8 @@ pub fn march_cohen_reshotko_laminar(
         cf[i] = cf_loc;
 
         // 1. Fixed transition check (`area_sign_flag == 1`, `0x41aede`)
-        if let Some(x_tr) = fixed_x_tr {
-            if tbl.x[i] >= x_tr {
+        if let Some(x_tr) = fixed_x_tr
+            && tbl.x[i] >= x_tr {
                 return LaminarMarchResult {
                     theta,
                     delta_star,
@@ -263,7 +263,6 @@ pub fn march_cohen_reshotko_laminar(
                     aborted: false,
                 };
             }
-        }
 
         // 2. Laminar separation check (`n >= 0.07` or `Cf <= 0`, `0x41ef0e:873`)
         if separated || l_cr <= 1.0e-5 {

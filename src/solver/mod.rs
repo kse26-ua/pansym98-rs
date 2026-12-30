@@ -411,8 +411,8 @@ pub fn solve_all_regimes_with_options(
         // Nonlinear free-wake rollup (`neL != 0`, native `0x403b1e..0x403d17`):
         // 20-sweep Simpson relaxation at fixed gamma -> full AIC rebuild -> re-solve -> `.pel`
         let mut pel_wake_text = None;
-        if nonlinear_active {
-            if let Some(ref mut wmesh) = working_mesh {
+        if nonlinear_active
+            && let Some(ref mut wmesh) = working_mesh {
                 let _stats = relax_wake_filaments(
                     wmesh,
                     &fs,
@@ -451,7 +451,6 @@ pub fn solve_all_regimes_with_options(
                 pel_wake_text = Some(format_pel_wake_report(wmesh, fs.alpha_rad));
                 cache = Some(rebuilt);
             }
-        }
 
         let active_mesh: &AircraftMesh = working_mesh.as_ref().unwrap_or(mesh);
         let active_cache = cache.as_ref().expect("cache populated");
